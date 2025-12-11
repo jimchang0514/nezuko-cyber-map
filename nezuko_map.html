@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>光之呼吸：AI 光通訊全景圖鑑 (戰鬥姬最終版)</title>
+    
+    <!-- 引入 Tailwind CSS (負責排版) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 FontAwesome (負責圖標) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 核心風格設定 --- */
+        :root {
+            --nezuko-pink: #f43f5e;
+            --nezuko-light-pink: #fda4af;
+            --nezuko-green: #10b981;
+            --nezuko-dark: #0f0f11;
+            --bg-pattern: #18181b;
+        }
+
+        /* 預設就給黑色背景，防止 Tailwind 載入失敗時白屏 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f0f11; 
+            color: #e4e4e7;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 麻葉紋樣 (Asanoha Pattern) */
+        .asanoha-bg {
+            background-color: #050505;
+            background-image: 
+                linear-gradient(30deg, #1f1f23 12%, transparent 12.5%, transparent 87%, #1f1f23 87.5%, #1f1f23),
+                linear-gradient(150deg, #1f1f23 12%, transparent 12.5%, transparent 87%, #1f1f23 87.5%, #1f1f23),
+                linear-gradient(30deg, #1f1f23 12%, transparent 12.5%, transparent 87%, #1f1f23 87.5%, #1f1f23),
+                linear-gradient(150deg, #1f1f23 12%, transparent 12.5%, transparent 87%, #1f1f23 87.5%, #1f1f23),
+                linear-gradient(60deg, #2a1b20 25%, transparent 25.5%, transparent 75%, #2a1b20 75%, #2a1b20),
+                linear-gradient(60deg, #2a1b20 25%, transparent 25.5%, transparent 75%, #2a1b20 75%, #2a1b20);
+            background-size: 60px 105px;
+            background-position: 0 0, 0 0, 30px 52.5px, 30px 52.5px, 0 0, 30px 52.5px;
+            opacity: 0.6;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -1;
+        }
+
+        /* 霓虹特效 */
+        .neon-pink-text {
+            color: var(--nezuko-light-pink);
+            text-shadow: 0 0 5px var(--nezuko-pink), 0 0 15px var(--nezuko-pink);
+        }
+        
+        /* 互動式公司晶片 (Company Chip) */
+        .company-chip {
+            background: rgba(20, 20, 25, 0.8);
+            backdrop-filter: blur(5px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .company-chip:hover {
+            transform: translateY(-5px) scale(1.02);
+            background: rgba(40, 40, 50, 0.9);
+            border-color: var(--nezuko-pink);
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.3);
+            z-index: 10;
+        }
+
+        /* 稀有度/曝險度標籤 */
+        .exposure-badge {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            text-transform: uppercase;
+        }
+        .exp-extreme { background: linear-gradient(45deg, #f43f5e, #be123c); color: white; box-shadow: 0 0 8px #f43f5e; }
+        .exp-high { background: linear-gradient(45deg, #10b981, #059669); color: white; }
+        .exp-mid { background: #3f3f46; color: #a1a1aa; }
+
+        /* 模態視窗 */
+        .modal-overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        /* 裝飾性竹筒分隔線 */
+        .bamboo-divider {
+            height: 8px;
+            background: repeating-linear-gradient(90deg, 
+                #10b981, 
+                #10b981 30px, 
+                #064e3b 30px, 
+                #064e3b 34px
+            );
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+            margin: 2rem 0;
+        }
+
+        /* 人物立繪專用框 (Waifu Frame) */
+        .waifu-frame {
+            position: relative;
+            width: 100%;
+            height: 650px; /* 高度足夠展現腿部 */
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s;
+            background-color: #1a1a1d; /* 圖片載入前的底色 */
+        }
+        .waifu-frame:hover {
+            transform: scale(1.01);
+            box-shadow: 0 0 40px rgba(244, 63, 94, 0.3);
+        }
+        .waifu-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            opacity: 0; /* 預設透明，載入後顯示 */
+            transition: opacity 0.5s ease;
+        }
+        .waifu-frame img.loaded {
+            opacity: 1;
+        }
+        /* 載入中動畫 */
+        .loading-spinner {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--nezuko-pink);
+            font-size: 2rem;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        
+        /* 霓虹邊框效果 */
+        .border-pink-glow {
+            border: 3px solid var(--nezuko-pink);
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.6);
+        }
+        .border-green-glow {
+            border: 3px solid var(--nezuko-green);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+        }
+        
+        .intel-btn {
+            background: rgba(244, 63, 94, 0.1);
+            border: 1px solid var(--nezuko-pink);
+            color: var(--nezuko-light-pink);
+            transition: all 0.3s;
+        }
+        .intel-btn:hover {
+            background: var(--nezuko-pink);
+            color: white;
+            box-shadow: 0 0 10px var(--nezuko-pink);
+        }
+        
+        .filter-btn { transition: all 0.3s; }
+        .filter-btn.active { background-color: var(--nezuko-pink); color: white; box-shadow: 0 0 15px var(--nezuko-pink); border-color: var(--nezuko-pink); }
+
+    </style>
+</head>
+<body>
+
+    <div class="asanoha-bg"></div>
+
+    <!-- 1. 英雄區塊 -->
+    <header class="relative min-h-[50vh] flex flex-col justify-center items-center text-center px-4 overflow-hidden border-b border-pink-900/50 pt-10 pb-10">
+        <div class="z-10 animate-[pulse_4s_infinite]">
+            <i class="fa-solid fa-fire-flame-curved text-6xl text-pink-500 mb-4 drop-shadow-[0_0_25px_rgba(244,63,94,0.9)]"></i>
+        </div>
+        
+        <h1 class="text-6xl md:text-8xl font-black mb-4 tracking-tighter text-white z-10">
+            <span class="block neon-pink-text">光之呼吸</span>
+        </h1>
+        <p class="text-xl md:text-2xl text-green-400 font-bold tracking-widest mb-6">
+            ～ 投資圖鑑：正宗戰鬥姬版 ～
+        </p>
+
+        <div class="max-w-3xl bg-black/60 backdrop-blur-md p-6 rounded-xl border border-pink-500/30 shadow-[0_0_30px_rgba(244,63,94,0.1)] z-10 mx-4">
+            <p class="text-gray-300">
+                <strong class="text-pink-400">使用說明：</strong>
+                請<strong class="text-green-400">向下滑動</strong>卷軸探索產業鏈。
+                左側為 <strong class="text-pink-400">AI 即時演算</strong>之戰鬥立繪 (需連接網路)。
+                點擊右側<strong class="text-green-400">公司晶片</strong>，即可解鎖詳細戰略數據。
+            </p>
+        </div>
+
+        <!-- 呼吸法選擇器 -->
+        <div class="mt-8 flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4 z-10">
+            <button onclick="filterMap('all')" id="btn-all" class="filter-btn active px-6 py-2 rounded-full border border-gray-600 bg-gray-900 text-gray-300 font-bold hover:bg-gray-800">
+                全集中 (ALL)
+            </button>
+            <button onclick="filterMap('Taiwan')" id="btn-tw" class="filter-btn px-6 py-2 rounded-full border border-gray-600 bg-gray-900 text-gray-300 font-bold hover:bg-gray-800">
+                中華隊(校長說ROC才是團結)
+            </button>
+            <button onclick="filterMap('USA')" id="btn-us" class="filter-btn px-6 py-2 rounded-full border border-gray-600 bg-gray-900 text-gray-300 font-bold hover:bg-gray-800">
+                美國隊 (US)
+            </button>
+        </div>
+    </header>
+
+    <!-- 2. 產業鏈卷軸 (Main Container) -->
+    <div id="main-container" class="max-w-7xl mx-auto py-16 px-4 space-y-32">
+        <!-- JS will populate content here -->
+    </div>
+
+    <!-- Company Modal (公司彈窗) -->
+    <div id="info-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onclick="closeModal(event)">
+        <div class="modal-content w-full max-w-2xl bg-[#121214] border border-pink-500 rounded-2xl shadow-[0_0_50px_rgba(244,63,94,0.3)] overflow-hidden relative" onclick="event.stopPropagation()">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-pink-900/50 to-transparent p-6 border-b border-pink-500/30 flex justify-between items-start">
+                <div>
+                    <div id="modal-role" class="inline-block px-2 py-1 bg-pink-500/20 text-pink-300 text-xs rounded border border-pink-500/50 mb-2">ROLE</div>
+                    <h2 id="modal-title" class="text-3xl font-bold text-white mb-1">Company Name</h2>
+                    <div class="flex items-center space-x-3">
+                        <p id="modal-code" class="text-green-400 font-mono text-lg">CODE</p>
+                        <span id="modal-exposure" class="text-xs px-2 py-0.5 rounded bg-gray-700 text-white">曝險度</span>
+                    </div>
+                </div>
+                <button onclick="closeModalDirect()" class="text-gray-500 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+            <!-- Body -->
+            <div class="p-8">
+                <div class="flex items-start space-x-6">
+                    <div class="hidden md:flex flex-col items-center justify-center w-20 h-20 bg-gray-800 rounded-full border-2 border-green-500 shadow-[0_0_15px_rgba(16,185,129,0.3)] shrink-0">
+                        <i id="modal-icon" class="fa-solid fa-microchip text-3xl text-green-400"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-pink-400 font-bold mb-2 text-sm uppercase tracking-wider">戰略地位</h4>
+                        <p id="modal-desc" class="text-gray-300 leading-relaxed text-lg">Description...</p>
+                    </div>
+                </div>
+                <div class="mt-6 pt-6 border-t border-gray-800">
+                    <h4 class="text-gray-500 text-xs mb-3">關鍵催化劑 / 風險</h4>
+                    <p id="modal-catalyst" class="text-gray-400 text-sm bg-gray-900/50 p-3 rounded border-l-2 border-yellow-500">Catalyst...</p>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-2" id="modal-tags"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Industry Modal (產業彈窗) -->
+    <div id="industry-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md" onclick="closeIndustryModal(event)">
+        <div class="modal-content w-full max-w-4xl bg-[#1a1a1d] border-2 border-green-500 rounded-2xl shadow-[0_0_80px_rgba(16,185,129,0.2)] overflow-hidden relative flex flex-col md:flex-row" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-b from-green-900/30 to-black p-8 md:w-1/3 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-green-500/30">
+                <i id="ind-icon" class="fa-solid fa-atom text-8xl text-green-400 mb-6 drop-shadow-[0_0_20px_rgba(16,185,129,0.6)]"></i>
+                <h3 id="ind-title" class="text-2xl font-black text-white text-center neon-pink-text mb-2">TITLE</h3>
+                <div class="bamboo-divider w-16 mb-4"></div>
+                <p class="text-gray-500 text-sm text-center font-mono">CONFIDENTIAL INTEL</p>
+            </div>
+            <div class="p-8 md:w-2/3 relative">
+                <button onclick="closeIndustryModalDirect()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+                <h4 class="text-green-400 font-bold mb-4 text-lg uppercase tracking-widest border-b border-gray-700 pb-2">產業情報解密</h4>
+                <div id="ind-content" class="text-gray-300 leading-relaxed space-y-4 text-lg"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-12 text-center text-gray-600 text-sm border-t border-gray-900 bg-black mt-20">
+        <p>資料來源：《光之呼吸_AI光通訊投資地圖_final.pdf》</p>
+        <p class="mt-2 text-pink-900 font-mono">NEZUKO CYBERPUNK EDITION</p>
+    </footer>
+
+    <script>
+        const scrolls = [
+            {
+                id: "scroll-1",
+                title: "卷之一：光之源起",
+                subtitle: "Materials & Epitaxy (上游材料)",
+                desc: "萬物的基礎。從基板到磊晶，化合物半導體的靈魂所在。",
+                icon: "fa-atom",
+                color: "border-pink-500",
+                imgType: "pink",
+                // Scroll 1: Pink Kimono, Anime Style, Ufotable, Cute Face, Cleavage, Legs
+                placeholderImg: "https://image.pollinations.ai/prompt/best%20quality%20masterpiece%20anime%20style%20ufotable%20style%201girl%20nezuko%20kamado%20pink%20eyes%20long%20black%20hair%20orange%20tips%20bamboo%20muzzle%20pink%20kimono%20cleavage%20bare%20legs%20thigh%20highs%20cyberpunk%20city%20background%20neon%20lights%20soft%20lighting%20beautiful%20cute%20face%20feminine%202d%20flat%20color?width=400&height=650&nologo=true&seed=201", 
+                intel: {
+                    title: "基板與磊晶的奧義",
+                    content: `<p><strong class="text-white">1. 基板 (Substrate)：</strong><br>InP/GaAs 是光元件的物理載體。AXTI 是關鍵。</p><p><strong class="text-white">2. 磊晶 (Epitaxy)：</strong><br>在基板上「生長」功能薄膜。聯亞(InP) 與 全新(GaAs) 是雙雄。</p>`
+                },
+                companies: [
+                    { name: "聯亞", code: "3081", market: "Taiwan", role: "磊晶龍頭", exposure: 3, desc: "亞洲少數專攻 InP 磊晶。800G 矽光平台核心。", tags: ["InP", "矽光子"] },
+                    { name: "全新", code: "2455", market: "Taiwan", role: "磊晶大廠", exposure: 2, desc: "GaAs/InP 磊晶廠。RF 與光通訊雙引擎。", tags: ["GaAs", "CW雷射"] },
+                    { name: "AXTI", code: "AXTI", market: "USA", role: "基板供應", exposure: 2, desc: "InP 基板主要供應商。AI 互連需求驅動。", tags: ["基板"] },
+                    { name: "IET-KY", code: "4971", market: "Taiwan", role: "MBE 磊晶", exposure: 2, desc: "專注於 MBE 技術的高階磊晶。", tags: ["MBE"] },
+                    { name: "環宇-KY", code: "4991", market: "Taiwan", role: "晶圓代工", exposure: 1, desc: "化合物半導體代工 (Rx 探測器)。", tags: ["代工", "Rx"] },
+                    { name: "穩懋", code: "3105", market: "Taiwan", role: "晶圓代工", exposure: 1, desc: "GaAs RF 代工龍頭，VCSEL 短距互連。", tags: ["VCSEL"] }
+                ]
+            },
+            {
+                id: "scroll-2",
+                title: "卷之二：光之鍛造",
+                subtitle: "Active Components & ICs (主動元件)",
+                desc: "雷射與光偵測器。負責光電轉換的核心與訊號雕塑。",
+                icon: "fa-wave-square",
+                color: "border-green-500",
+                imgType: "green",
+                // Scroll 2: Green Kimono, Tech Visor, Anime Style
+                placeholderImg: "https://image.pollinations.ai/prompt/best%20quality%20masterpiece%20anime%20style%20ufotable%20style%201girl%20nezuko%20kamado%20green%20kimono%20tech%20visor%20futuristic%20holding%20glowing%20chip%20low%20cut%20cleavage%20exposed%20legs%20thigh%20highs%20beautiful%20cute%20face%20digital%20rain%20background%202d%20flat%20color?width=400&height=650&nologo=true&seed=202",
+                intel: {
+                    title: "光電轉換與訊號雕塑",
+                    content: `<p><strong class="text-white">1. EML vs CW：</strong><br>長距離用 EML；CPO 矽光子用 CW 雷射。</p><p><strong class="text-white">2. DSP (數位訊號處理)：</strong><br>光模組的大腦。Marvell 與 Credo 負責解決高速訊號失真。</p>`
+                },
+                companies: [
+                    { name: "Lumentum", code: "LITE", market: "USA", role: "光學巨頭", exposure: 3, desc: "800G/1.6T 核心 EML/CW 雷射與 PD。", tags: ["EML", "CW雷射"] },
+                    { name: "Coherent", code: "COHR", market: "USA", role: "全棧光學", exposure: 2, desc: "垂直整合光學巨頭。", tags: ["垂直整合"] },
+                    { name: "Marvell", code: "MRVL", market: "USA", role: "DSP 晶片", exposure: 2, desc: "PAM4 光學 DSP 霸主。", tags: ["DSP"] },
+                    { name: "Credo", code: "CRDO", market: "USA", role: "DSP/LPO", exposure: 2, desc: "低功耗 DSP 與 LPO (線性驅動) 方案先行者。", catalyst: "LPO 趨勢 / AEC 電纜", tags: ["DSP", "LPO"] },
+                    { name: "Semtech", code: "SMTC", market: "USA", role: "類比 IC", exposure: 2, desc: "Tri-Edge 平台 PAM4 Driver/TIA。", tags: ["DriverIC"] },
+                    { name: "MACOM", code: "MTSI", market: "USA", role: "主動元件", exposure: 2, desc: "雷射、PD 與驅動 IC。", tags: ["IC"] },
+                    { name: "Tower", code: "TSEM", market: "USA", role: "SiPh 代工", exposure: 3, desc: "獨立矽光子晶圓代工平台。", tags: ["SiPh代工"] },
+                    { name: "光環", code: "3234", market: "Taiwan", role: "元件封裝", exposure: 1, desc: "CW DFB 雷射封裝。", tags: ["封裝"] },
+                    { name: "前鼎", code: "4908", market: "Taiwan", role: "元件封裝", exposure: 1, desc: "CW DFB 雷射封裝。", tags: ["封裝"] }
+                ]
+            },
+            {
+                id: "scroll-3",
+                title: "卷之三：連結的藝術",
+                subtitle: "Passives & Fiber (被動元件與光纖)",
+                desc: "光之管道工。精密耦合與光纖之道。",
+                icon: "fa-bezier-curve",
+                color: "border-pink-500",
+                imgType: "pink",
+                // Scroll 3: Pink Fiber Magic, Anime Style
+                placeholderImg: "https://image.pollinations.ai/prompt/best%20quality%20masterpiece%20anime%20style%20ufotable%20style%201girl%20nezuko%20kamado%20pink%20hair%20pink%20eyes%20pink%20kimono%20low%20cut%20cleavage%20bare%20legs%20entangled%20in%20glowing%20optical%20fibers%20magic%20data%20stream%20beautiful%20cute%20face%20delicate%202d%20flat%20color?width=400&height=650&nologo=true&seed=203",
+                intel: {
+                    title: "精密耦合技術",
+                    content: `<p><strong class="text-white">FAU (光纖陣列)：</strong><br>CPO 的關鍵被動元件，負責將頭髮般細的光纖與晶片精準對位。</p>`
+                },
+                companies: [
+                    { name: "上詮", code: "3363", market: "Taiwan", role: "CPO 關鍵", exposure: 3, desc: "主攻 CPO 用 FAU，台積電供應鏈夥伴。", tags: ["FAU", "台積電"] },
+                    { name: "波若威", code: "3163", market: "Taiwan", role: "光纖被動", exposure: 2, desc: "光纖被動元件 (WDM/FAU)。", tags: ["WDM"] },
+                    { name: "光聖", code: "6442", market: "Taiwan", role: "CPO 模組", exposure: 2, desc: "子公司合聖專攻 CPO ELS (外部雷射源)。", tags: ["ELS"] },
+                    { name: "Corning", code: "GLW", market: "USA", role: "光纖霸主", exposure: 1, desc: "光纖發明者，AI 資料中心光纖用量激增。", tags: ["光纖"] },
+                    { name: "聯光通", code: "4903", market: "Taiwan", role: "基礎建設", exposure: 1, desc: "光纜製造與工程。", tags: ["光纜"] }
+                ]
+            },
+            {
+                id: "scroll-4",
+                title: "卷之四：光之引擎",
+                subtitle: "Modules & CPO (模組與 CPO)",
+                desc: "核心動力單元。從可插拔到 CPO 的革命。",
+                icon: "fa-microchip",
+                color: "border-green-500",
+                imgType: "green",
+                // Scroll 4: Green Mechanic, Turbine, Anime Style
+                placeholderImg: "https://image.pollinations.ai/prompt/best%20quality%20masterpiece%20anime%20style%20ufotable%20style%201girl%20nezuko%20kamado%20green%20kimono%20mechanic%20style%20low%20cut%20cleavage%20bare%20legs%20standing%20in%20front%20of%20massive%20turbine%20glowing%20green%20energy%20beautiful%20cute%20face%20sweat%202d%20flat%20color?width=400&height=650&nologo=true&seed=204",
+                intel: {
+                    title: "CPO 革命",
+                    content: `<p><strong class="text-white">CPO (共同封裝)：</strong><br>將光引擎與 GPU 封裝在同一基板，如深水港般直通，解決功耗問題。</p>`
+                },
+                companies: [
+                    { name: "眾達-KY", code: "4977", market: "Taiwan", role: "CPO 先鋒", exposure: 3, desc: "Broadcom 51.2T CPO 合作夥伴。", tags: ["CPO", "Broadcom"] },
+                    { name: "訊芯-KY", code: "6451", market: "Taiwan", role: "CPO 封裝", exposure: 3, desc: "鴻海旗下，51.2T CPO 封裝。", tags: ["鴻海", "CPO"] },
+                    { name: "AAOI", code: "AAOI", market: "USA", role: "垂直整合", exposure: 3, desc: "專攻 Hyperscaler 的垂直整合廠。", tags: ["垂直整合"] },
+                    { name: "Fabrinet", code: "FN", market: "USA", role: "光學代工", exposure: 3, desc: "光學界台積電，800G 模組代工龍頭。", tags: ["代工龍頭"] },
+                    { name: "聯鈞", code: "3450", market: "Taiwan", role: "封測", exposure: 2, desc: "800G 光模組與光引擎製造。", tags: ["光引擎"] },
+                    { name: "Jabil", code: "JBL", market: "USA", role: "EMS", exposure: 2, desc: "EMS 巨頭，承接 Intel SiPh 模組。", tags: ["EMS"] },
+                    { name: "Flex", code: "FLEX", market: "USA", role: "EMS", exposure: 2, desc: "全球 EMS 系統整合商，支持 AI 骨幹網建設。", catalyst: "AI 系統整合", tags: ["EMS"] },
+                    { name: "POET", code: "POET", market: "USA", role: "光引擎", exposure: 1, desc: "光學插入器技術。", tags: ["插入器"] }
+                ]
+            },
+            {
+                id: "scroll-5",
+                title: "卷之五：網絡與守護",
+                subtitle: "Infra & Testing (系統與測試)",
+                desc: "品質守護神。包含系統設備、電源與測試。",
+                icon: "fa-network-wired",
+                color: "border-pink-500",
+                imgType: "pink",
+                // Scroll 5: Guardian, Server Rack, Anime Style
+                placeholderImg: "https://image.pollinations.ai/prompt/best%20quality%20masterpiece%20anime%20style%20ufotable%20style%201girl%20nezuko%20kamado%20pink%20kimono%20sitting%20on%20server%20rack%20energy%20shield%20guardian%20angel%20wings%20low%20cut%20cleavage%20bare%20legs%20beautiful%20cute%20face%20high%20resolution%202d%20flat%20color?width=400&height=650&nologo=true&seed=205",
+                intel: {
+                    title: "測試與電源",
+                    content: `<p><strong class="text-white">1. 測試：</strong><br>Keysight 與 Viavi 是 1.6T 時代的守門員。</p><p><strong class="text-white">2. AI 電源：</strong><br>Vicor 提供 48V 垂直供電模組，解決 AI 晶片高功耗挑戰。</p>`
+                },
+                companies: [
+                    { name: "Keysight", code: "KEYS", market: "USA", role: "測試霸主", exposure: 3, desc: "1.6T 測試研發黃金標準。", tags: ["測試"] },
+                    { name: "Viavi", code: "VIAV", market: "USA", role: "網路測試", exposure: 2, desc: "產線與商用測試平台。", tags: ["測試"] },
+                    { name: "光焱科技", code: "7728", market: "Taiwan", role: "晶圓檢測", exposure: 1, desc: "SiPh 晶圓級光學檢測。", tags: ["晶圓測試"] },
+                    { name: "Vicor", code: "VICR", market: "USA", role: "AI 電源", exposure: 3, desc: "高功率密度模組化電源，垂直供電技術 (Vertical Power Delivery)。", catalyst: "GPU 供電架構", tags: ["電源"] },
+                    { name: "Cisco", code: "CSCO", market: "USA", role: "系統設備", exposure: 2, desc: "網路設備霸主，Silicon One 晶片。", tags: ["交換機"] },
+                    { name: "Ciena", code: "CIEN", market: "USA", role: "長途傳輸", exposure: 2, desc: "相干光傳輸 DCI 領導者。", tags: ["DCI"] },
+                    { name: "Celestica", code: "CLS", market: "USA", role: "系統整合", exposure: 2, desc: "AI 伺服器與交換機平台代工。", catalyst: "AI 伺服器訂單", tags: ["EMS", "伺服器"] },
+                    { name: "Lumen", code: "LUMN", market: "USA", role: "營運商", exposure: 0, desc: "光纖骨幹網路服務。", tags: ["骨幹網"] }
+                ]
+            }
+        ];
+
+        // 渲染主程式
+        const container = document.getElementById('main-container');
+
+        function renderScrolls(filter = 'all') {
+            container.innerHTML = '';
+            
+            scrolls.forEach((scroll, index) => {
+                let companiesHtml = '';
+                let visibleCount = 0;
+
+                scroll.companies.forEach(company => {
+                    if (filter !== 'all') {
+                        if (filter === 'Taiwan' && company.market !== 'Taiwan') return;
+                        if (filter === 'USA' && company.market !== 'USA') return;
+                    }
+                    visibleCount++;
+
+                    let badgeClass = 'exp-mid';
+                    let badgeText = '中';
+                    if (company.exposure === 3) { badgeClass = 'exp-extreme'; badgeText = '極高'; }
+                    if (company.exposure === 2) { badgeClass = 'exp-high'; badgeText = '高'; }
+                    if (company.exposure === 0) { badgeClass = 'exp-mid'; badgeText = '間接'; }
+
+                    companiesHtml += `
+                        <div onclick="openModal('${company.name}')" class="company-chip p-4 rounded-xl flex flex-col justify-between h-36 group animate-fade-in">
+                            <span class="exposure-badge ${badgeClass}">${badgeText}</span>
+                            <div class="flex justify-between items-start mt-2">
+                                <span class="text-xs ${company.market === 'Taiwan' ? 'text-green-400' : 'text-blue-400'} font-mono border border-gray-700 px-1 rounded">
+                                    ${company.code}
+                                </span>
+                            </div>
+                            <div>
+                                <h5 class="text-lg font-bold text-white leading-tight mb-1 group-hover:text-pink-400 transition-colors">${company.name}</h5>
+                                <span class="text-[10px] text-gray-500 uppercase tracking-wider">${company.role}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // 新的左右雙欄佈局：左圖右文 (偶數反轉)
+                const glowClass = scroll.imgType === 'pink' ? 'border-pink-glow' : 'border-green-glow';
+                
+                // 使用 AI 生成的圖片 URL (加入載入事件)
+                const imageSection = `
+                    <div class="waifu-frame ${glowClass}">
+                        <div class="loading-spinner"><i class="fa-solid fa-spinner"></i></div>
+                        <img src="${scroll.placeholderImg}" alt="Cyberpunk Character Art" onload="this.classList.add('loaded')">
+                        <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4">
+                             <div class="text-xs text-gray-400 font-mono"><i class="fa-solid fa-wand-magic-sparkles"></i> AI_GENERATED_ART</div>
+                        </div>
+                    </div>
+                `;
+
+                if (visibleCount > 0) {
+                    const layoutClass = index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse';
+                    
+                    const sectionHtml = `
+                        <div class="flex flex-col ${layoutClass} gap-8 animate-slide-up items-start">
+                            
+                            <!-- 圖片欄位 (佔 30%-40%) -->
+                            <div class="w-full md:w-1/3 shrink-0">
+                                ${imageSection}
+                            </div>
+
+                            <!-- 內容欄位 (佔 60%-70%) -->
+                            <div class="w-full md:w-2/3 relative pl-4 md:pl-0">
+                                <div class="flex flex-col md:flex-row items-start md:items-center mb-6 justify-between">
+                                    <div class="flex items-center">
+                                        <div class="w-12 h-12 rounded-full bg-gray-800 border-2 ${scroll.color} flex items-center justify-center text-white text-xl mr-4 shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0">
+                                            <i class="fa-solid ${scroll.icon}"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-3xl font-bold text-white neon-pink-text mb-1">${scroll.title}</h4>
+                                            <h5 class="text-lg text-gray-400 font-mono">${scroll.subtitle}</h5>
+                                            <p class="text-sm text-gray-500 mt-1">${scroll.desc}</p>
+                                        </div>
+                                    </div>
+                                    <button onclick="openIndustryModal(${index})" class="intel-btn px-4 py-2 rounded-lg mt-4 md:mt-0 flex items-center gap-2 font-bold shrink-0">
+                                        <i class="fa-solid fa-scroll"></i> 產業解密
+                                    </button>
+                                </div>
+                                
+                                <div class="bamboo-divider w-full opacity-50 mb-6"></div>
+
+                                <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                                    ${companiesHtml}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += sectionHtml;
+                }
+            });
+        }
+
+        function filterMap(type) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            if(type === 'all') document.getElementById('btn-all').classList.add('active');
+            if(type === 'Taiwan') document.getElementById('btn-tw').classList.add('active');
+            if(type === 'USA') document.getElementById('btn-us').classList.add('active');
+            renderScrolls(type);
+        }
+
+        // Init
+        renderScrolls('all');
+
+        // Modal Logic
+        const modal = document.getElementById('info-modal');
+        const mTitle = document.getElementById('modal-title');
+        const mCode = document.getElementById('modal-code');
+        const mDesc = document.getElementById('modal-desc');
+        const mRole = document.getElementById('modal-role');
+        const mTags = document.getElementById('modal-tags');
+        const mCat = document.getElementById('modal-catalyst');
+        const mExp = document.getElementById('modal-exposure');
+
+        function openModal(companyName) {
+            let targetCompany = null;
+            for(const scroll of scrolls) {
+                const found = scroll.companies.find(c => c.name === companyName);
+                if(found) { targetCompany = found; break; }
+            }
+            if(!targetCompany) return;
+
+            mTitle.innerText = targetCompany.name;
+            mCode.innerText = targetCompany.market === 'Taiwan' ? `TW: ${targetCompany.code}` : `US: ${targetCompany.code}`;
+            mDesc.innerText = targetCompany.desc;
+            mRole.innerText = targetCompany.role;
+            mCat.innerText = targetCompany.catalyst || "無特殊催化劑";
+            
+            mExp.className = 'text-xs px-2 py-0.5 rounded text-white ml-2 font-bold';
+            if (targetCompany.exposure === 3) { mExp.classList.add('exp-extreme'); mExp.innerText = "曝險度：極高"; }
+            else if (targetCompany.exposure === 2) { mExp.classList.add('exp-high'); mExp.innerText = "曝險度：高"; }
+            else { mExp.classList.add('exp-mid'); mExp.innerText = "曝險度：中/間接"; }
+
+            mTags.innerHTML = targetCompany.tags.map(tag => 
+                `<span class="px-2 py-1 bg-gray-800 text-green-400 text-xs rounded border border-green-900">#${tag}</span>`
+            ).join('');
+
+            modal.classList.add('active');
+        }
+
+        function closeModal(e) { if (e.target === modal) modal.classList.remove('active'); }
+        function closeModalDirect() { modal.classList.remove('active'); }
+
+        const indModal = document.getElementById('industry-modal');
+        const iTitle = document.getElementById('ind-title');
+        const iContent = document.getElementById('ind-content');
+        const iIcon = document.getElementById('ind-icon');
+
+        function openIndustryModal(index) {
+            const data = scrolls[index];
+            iTitle.innerText = data.intel.title;
+            iContent.innerHTML = data.intel.content;
+            iIcon.className = `fa-solid ${data.icon} text-8xl text-green-400 mb-6 drop-shadow-[0_0_20px_rgba(16,185,129,0.6)]`;
+            indModal.classList.add('active');
+        }
+        function closeIndustryModal(e) { if (e.target === indModal) indModal.classList.remove('active'); }
+        function closeIndustryModalDirect() { indModal.classList.remove('active'); }
+
+    </script>
+</body>
+</html>
